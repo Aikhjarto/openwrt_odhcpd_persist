@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# Restore remembered DHCPv6 hostnames at boot, see /usr/local/bin/odhcpd-persist.sh
+# START after fstab (11, mounts the storage), dnsmasq (19) and odhcpd (35).
+
+START=36
+
+start() {
+	/usr/local/bin/odhcpd-persist.sh
+}
+
+stop() {
+	rm -f /tmp/hosts/odhcpd-persist
+	ubus call service signal '{"name":"dnsmasq","signal":1}' >/dev/null 2>&1
+}
