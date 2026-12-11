@@ -26,7 +26,7 @@ run() {
 	# Routers without RTC boot with an old clock until NTP syncs: do not age entries then.
 	age=1; [ "$now" -lt "$(date -r "$PERSIST" +%s)" ] && age=0
 
-	new=$PERSIST.new
+	new=/tmp/odhcpd-persist.new	# compare in RAM; the storage is written only on changes
 	# Lease file lines: # iface duid iaid hostname expiry hostid prefixlen addr/len ...
 	# Only IA_NA addresses (/128) with a usable hostname; delegated prefixes are skipped.
 	awk -v now="$now" -v maxage="$MAXAGE" -v age="$age" -v lf="$LEASES" '
@@ -45,7 +45,8 @@ run() {
 	# and limit USB/flash writes: only if a pair changed or the stored times are > 1 h old.
 	if [ "$age" = 1 ] && { [ "$(cut -d' ' -f2- "$new")" != "$(cut -d' ' -f2- "$PERSIST")" ] ||
 	   [ $((now - $(date -r "$PERSIST" +%s))) -ge 3600 ]; }; then
-		mv "$new" "$PERSIST"
+		cp "$new" "$PERSIST.tmp" && mv "$PERSIST.tmp" "$PERSIST"
+		rm -f "$new"
 	else
 		rm -f "$new"
 	fi
